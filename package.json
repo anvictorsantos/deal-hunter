@@ -16,7 +16,7 @@
     "test": "node --test tests/"
   },
   "dependencies": {
-    "@neon/config": "^1.14.6",
+    "@neon/config": "^1.14.13",
     "@neon/env": "^2.1.11",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
