@@ -69,6 +69,20 @@
         </div>
       </div>
       <p v-if="listings?.length" class="mt-6 text-sm text-mute">Listings fetch live on first visit, then hourly for watched titles. Prices link to the seller on OLX.pt.</p>
+
+      <div v-if="retailerLinks.length" class="mt-10">
+        <h2 class="font-display text-2xl font-light">Check other stores</h2>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <a
+            v-for="r in retailerLinks"
+            :key="r.name"
+            :href="r.url"
+            target="_blank"
+            rel="noopener"
+            class="rounded-full border border-hairline px-4 py-2 text-sm text-body transition-colors hover:border-primary hover:text-primary"
+          >{{ r.name }}</a>
+        </div>
+      </div>
     </section>
   </div>
 </template>
@@ -78,6 +92,17 @@ const hideBrokenImage = useImgFallback()
 const route = useRoute()
 const id = route.params.id as string
 const { data: game } = await useFetch(`/api/games/${id}`)
+const searchTerm = computed(() => `${game.value?.name ?? ''} ${game.value?.platformName ?? ''}`.replace(/\s*\(\d{4}\)\s*/g, ' ').trim())
+const retailerLinks = computed(() => {
+  const q = encodeURIComponent(searchTerm.value)
+  if (!searchTerm.value) return []
+  return [
+    { name: 'Worten', url: `https://www.worten.pt/search?query=${q}` },
+    { name: 'Fnac', url: `https://www.fnac.pt/SearchResult/ResultList.aspx?Search=${q}` },
+    { name: 'CeX', url: `https://pt.webuy.com/search/?stext=${q}` },
+    { name: 'CashConverters', url: `https://www.cashconverters.pt/pt/pt/search/?q=${q}` },
+  ]
+})
 
 const coords = ref<{ lat: number; lon: number } | null>(null)
 const nearPending = ref(false)
