@@ -4,7 +4,7 @@ import { matchesGame } from './matching.ts'
 import { parseBundle } from './bundle.ts'
 import { fetchSellerProfiles, olxPt } from './olx.ts'
 import { trustScore } from './sellerTrust.ts'
-import type { SellerInfo } from './marketplace.ts'
+import type { MarketplaceSource, SellerInfo } from './marketplace.ts'
 
 type Matched = {
   externalId: string
@@ -56,20 +56,20 @@ async function resolveSellers(sellers: SellerInfo[]) {
   }
 }
 
-async function saveListing(game: Game, item: Matched) {
+async function saveListing(source: MarketplaceSource, game: Game, item: Matched) {
   const up = await prisma.listing.upsert({
-    where: { marketplace_externalId: { marketplace: olxPt.id, externalId: item.externalId } },
-    create: { externalId: item.externalId, marketplace: olxPt.id, title: item.title, price: item.price, currency: item.currency, condition: item.condition, url: item.url, imageUrl: item.imageUrl, location: item.location, gameId: game.id, sellerId: item.seller?.id ?? null },
+    where: { marketplace_externalId: { marketplace: source.id, externalId: item.externalId } },
+    create: { externalId: item.externalId, marketplace: source.id, title: item.title, price: item.price, currency: item.currency, condition: item.condition, url: item.url, imageUrl: item.imageUrl, location: item.location, gameId: game.id, sellerId: item.seller?.id ?? null },
     update: { price: item.price, title: item.title, url: item.url, imageUrl: item.imageUrl, location: item.location, condition: item.condition, sellerId: item.seller?.id ?? null }
   })
   await prisma.priceSnapshot.create({ data: { listingId: up.id, price: up.price } }).catch(() => {})
 }
 
-export async function refreshListingsForGame(game: Game, opts: { regionId?: number } = {}): Promise<number> {
-  const query = game.name.replace(/[:/]/g, ' ').replace(/\s*\(\d{4}\)\s*/g, ' ').trim()
-  console.log(`[live scrape] query="${query}" for game="${game.name}"${opts.regionId ? ` region=${opts.regionId}` : ''}`)
-  const scraped = await olxPt.search(query, { limit: 20, regionId: opts.regionId })
-  console.log(`[live scrape] scraped=${scraped.length} titles=${scraped.slice(0, 3).map(s => s.title).join(' | ')}`)
+const SOURCES: MarketplaceSource[] = [olxPt]
+
+async function refreshSource(source: MarketplaceSource, game: Game, query: string, opts: { regionId?: number }) {
+  const scraped = await source.search(query, { limit: 20, regionId: opts.regionId })
+  console.log(`[live scrape] ${source.id} scraped=${scraped.length} titles=${scraped.slice(0, 3).map(s => s.title).join(' | ')}`)
 
   const matched: Matched[] = []
   for (const s of scraped) {
@@ -83,7 +83,7 @@ export async function refreshListingsForGame(game: Game, opts: { regionId?: numb
       matched.push(...adItems)
       // drop lines removed from the advert since the last scrape
       await prisma.listing.deleteMany({
-        where: { marketplace: olxPt.id, externalId: { startsWith: `${s.externalId}#` }, NOT: { externalId: { in: adItems.map(i => i.externalId) } } }
+        where: { marketplace: source.id, externalId: { startsWith: `${s.externalId}#` }, NOT: { externalId: { in: adItems.map(i => i.externalId) } } }
       }).catch(() => {})
       if (adItems.length) console.log(`[matcher] bundle "${s.title}" -> ${adItems.length} line(s)`)
       continue
@@ -97,10 +97,18 @@ export async function refreshListingsForGame(game: Game, opts: { regionId?: numb
   }
 
   await resolveSellers(matched.map(m => m.seller).filter((s): s is SellerInfo => !!s))
-  for (const item of matched) await saveListing(game, item)
+  for (const item of matched) await saveListing(source, game, item)
 
-  console.log(`[live scrape] matched=${matched.length} -> listings now`)
+  console.log(`[live scrape] ${source.id} matched=${matched.length} -> listings now`)
   return matched.length
+}
+
+export async function refreshListingsForGame(game: Game, opts: { regionId?: number } = {}): Promise<number> {
+  const query = game.name.replace(/[:/]/g, ' ').replace(/\s*\(\d{4}\)\s*/g, ' ').trim()
+  console.log(`[live scrape] query="${query}" for game="${game.name}"${opts.regionId ? ` region=${opts.regionId}` : ''}`)
+  let matched = 0
+  for (const source of SOURCES) matched += await refreshSource(source, game, query, opts)
+  return matched
 }
 
 // Scheduled refresh: wishlisted games first, then the coldest cached games.
