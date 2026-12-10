@@ -44,16 +44,20 @@ export default defineEventHandler(async (event) => {
   if (q) where.name = { contains: q, mode: 'insensitive' }
   if (platform) where.platform = { slug: platform }
 
+  // RAWG sync costs seconds; only pay it when the local catalog has no match.
   if (q) {
-    const config = useRuntimeConfig(event)
-    const key = config.rawgApiKey || process.env.RAWG_API_KEY
-    const plat = platform ? await prisma.platform.findUnique({ where: { slug: platform } }) : null
-    if (platform && !plat) return []
-    if (key) {
-      try {
-        await syncRawgSearch(key, q, plat?.id)
-      } catch (e: any) {
-        console.error('[RAWG search]', e.message)
+    const local = await prisma.game.count({ where })
+    if (local === 0) {
+      const config = useRuntimeConfig(event)
+      const key = config.rawgApiKey || process.env.RAWG_API_KEY
+      const plat = platform ? await prisma.platform.findUnique({ where: { slug: platform } }) : null
+      if (platform && !plat) return []
+      if (key) {
+        try {
+          await syncRawgSearch(key, q, plat?.id)
+        } catch (e: any) {
+          console.error('[RAWG search]', e.message)
+        }
       }
     }
   }
