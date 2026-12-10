@@ -17,8 +17,10 @@
     </section>
 
     <section id="search" class="flex flex-col gap-3 border-t border-hairline py-8 sm:flex-row sm:items-center">
-      <input v-model="q" @keyup.enter="search" placeholder="Search games" class="h-12 w-full max-w-[560px] rounded border border-ash px-4 text-base focus:border-2 focus:border-primary focus:outline-none" />
-      <select v-model="platformSlug" class="h-12 rounded border border-ash px-3 text-base">
+      <label for="search-games" class="sr-only">Search games</label>
+      <input id="search-games" v-model="q" @keyup.enter="search" placeholder="Search games" class="h-12 w-full max-w-[560px] rounded border border-ash px-4 text-base focus:border-2 focus:border-primary focus:outline-none" />
+      <label for="platform-filter" class="sr-only">Platform</label>
+      <select id="platform-filter" v-model="platformSlug" class="h-12 rounded border border-ash px-3 text-base">
         <option value="">All platforms</option>
         <optgroup v-for="group in platformGroups" :key="group.name" :label="group.name">
           <option v-for="p in group.platforms" :key="p.slug" :value="p.slug">{{ p.name }}</option>
