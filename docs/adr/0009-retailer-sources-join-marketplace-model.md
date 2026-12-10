@@ -16,9 +16,9 @@ Treat retailer chains as Marketplaces. No new `Retailer` term, no `kind` column,
 - A retailer Listing has `seller` null, `externalId` = the product's SKU/EAN, `condition` from the product (`isNewBox` at CeX, condition in JSON-LD elsewhere).
 - Reuse `Listing`, `PriceSnapshot`, `matchesGame` and `refreshListingsForGame`. In-stock only: an out-of-stock product's Listing is deleted; its snapshots remain.
 - CeX `sellPrice` is the Listing price; `cashPrice` is a trade-in signal, not a buy price. CeX ships as a deep link for now: its sitemap lists ~140k EANs with no titles, and every catalogue/search endpoint returns 403 while robots.txt disallows `stext` search. Per-EAN detail calls cannot serve discovery.
-- Comparison splits by source role: second-hand sources (OLX, CeX) rank cheapest-first with condition; new-retail sources (Worten, Fnac) appear as a separate "new from" reference line.
+- Comparison ranks priced Listings cheapest-first with condition; sources without a reachable scrape appear as search links, never as fabricated prices.
 - A blocked or unmatched source degrades to a deep link.
-- Scraping stance matches OLX: low-volume, public product pages, no bulk catalogue dumps. CeX and CashConverters stay deep links until a robots-compliant discovery path exists.
+- Scraping stance matches OLX: low-volume, public product pages, no bulk catalogue dumps. All four retailer chains ship as deep links; none has a discovery path that is both robots-compliant and reachable from a headless server.
 
 ## Consequences
 
