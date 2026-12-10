@@ -25,16 +25,18 @@ export default defineEventHandler(async (event) => {
   })
   const applyNear = (rows: any[]) => nearby ? rows.filter(l => matchesNearbyLocation(l.location, nearby.cities)) : rows
 
-  let listings = applyNear(await cached())
+  const all = await cached()
+  let listings = applyNear(all)
   console.log(`[listings] ${id} cached=${listings.length}${nearby ? ` near=${nearby.cities.length}cities` : ''}`)
-  if (listings.length === 0) {
+  if (all.length === 0) {
     const game = await prisma.game.findUnique({ where: { id }, include: { platform: true } })
     if (!game) throw createError({ statusCode: 404, statusMessage: 'Game not found' })
-    try {
-      await refreshListingsForGame(game, { regionId: nearby?.regionId })
-      listings = applyNear(await prisma.listing.findMany({ where: { gameId: id }, include: { seller: true }, orderBy: [{ price: 'asc' }], take: 50 }))
-    } catch (e: any) {
-      console.error('[live scrape] ', e.message)
+    // Cold cache: scrape in the background so the page is not blocked for 8-14s.
+    if (!refreshing.has(id)) {
+      refreshing.add(id)
+      refreshListingsForGame(game, { regionId: nearby?.regionId })
+        .catch((e: any) => console.error('[live scrape] ', e.message))
+        .finally(() => refreshing.delete(id))
     }
   } else {
     const newest = listings.reduce((m, l) => (l.updatedAt > m ? l.updatedAt : m), listings[0].updatedAt)
