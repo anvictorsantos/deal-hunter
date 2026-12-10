@@ -23,10 +23,48 @@
     </section>
 
     <section class="pb-16 sm:pb-24">
+      <div v-if="best" class="mb-10 grid grid-cols-1 gap-6 lg:grid-cols-[1.6fr_1fr]">
+        <a
+          :href="best.url"
+          target="_blank"
+          rel="noopener"
+          class="flex items-center gap-5 rounded-[10px] border border-hairline p-6 transition-colors hover:border-primary"
+        >
+          <div class="h-32 w-24 shrink-0 overflow-hidden rounded bg-surface-card">
+            <img v-if="best.imageUrl" :src="best.imageUrl" :alt="best.title" class="h-full w-full object-cover" @error="hideBrokenImage" />
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-xs text-mute">Best price · {{ best.condition || 'used' }} · {{ marketplaceLabel(best.marketplace) }}</p>
+            <p class="mt-1 font-medium leading-snug">{{ best.title }}</p>
+            <p class="mt-1 text-sm text-mute">{{ bestSellerLine(best) }}</p>
+          </div>
+          <div class="shrink-0 text-right text-3xl font-medium text-commerce tabular-nums">{{ Number(best.price).toFixed(2) }} {{ best.currency }}</div>
+        </a>
+        <div class="rounded-[10px] border border-hairline px-5 py-2">
+          <p class="pt-3 text-xs text-mute">Also available</p>
+          <div class="divide-y divide-hairline">
+            <a
+              v-for="r in retailerLinks"
+              :key="r.name"
+              :href="r.url"
+              target="_blank"
+              rel="noopener"
+              class="group flex items-center justify-between py-3.5"
+            >
+              <div>
+                <div class="text-sm">{{ r.name }}</div>
+                <div class="text-xs text-mute">{{ r.detail }}</div>
+              </div>
+              <span class="text-sm text-mute transition-colors group-hover:text-primary">Open ↗</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
       <div class="mb-2 flex items-baseline justify-between gap-4">
-        <h2 class="font-display text-3xl font-light">Listings — cheapest first</h2>
+        <h2 class="font-display text-3xl font-light">OLX listings</h2>
         <div class="flex items-center gap-3">
-          <span class="text-sm text-mute">OLX.pt</span>
+          <span class="text-sm text-mute">Cheapest first</span>
           <button
             @click="toggleNearby"
             :disabled="nearPending"
@@ -64,25 +102,11 @@
           </div>
           <div class="text-right">
             <div class="text-2xl font-medium text-commerce tabular-nums">{{ Number(l.price).toFixed(2) }} {{ l.currency }}</div>
-            <div class="mt-0.5 text-sm text-mute">{{ l.marketplace }}</div>
+            <div class="mt-0.5 text-sm text-mute">{{ marketplaceLabel(l.marketplace) }}</div>
           </div>
         </div>
       </div>
       <p v-if="listings?.length" class="mt-6 text-sm text-mute">Listings fetch live on first visit, then hourly for watched titles. Prices link to the seller on OLX.pt.</p>
-
-      <div v-if="retailerLinks.length" class="mt-10">
-        <h2 class="font-display text-2xl font-light">Check other stores</h2>
-        <div class="mt-3 flex flex-wrap gap-2">
-          <a
-            v-for="r in retailerLinks"
-            :key="r.name"
-            :href="r.url"
-            target="_blank"
-            rel="noopener"
-            class="rounded-full border border-hairline px-4 py-2 text-sm text-body transition-colors hover:border-primary hover:text-primary"
-          >{{ r.name }}</a>
-        </div>
-      </div>
     </section>
   </div>
 </template>
@@ -92,15 +116,23 @@ const hideBrokenImage = useImgFallback()
 const route = useRoute()
 const id = route.params.id as string
 const { data: game } = await useFetch(`/api/games/${id}`)
+const MARKETPLACE_LABELS: Record<string, string> = {
+  olx_pt: 'OLX.pt',
+  cex_pt: 'CeX',
+  worten_pt: 'Worten',
+  fnac_pt: 'Fnac',
+  cashconverters_pt: 'CashConverters',
+}
+const marketplaceLabel = (id: string) => MARKETPLACE_LABELS[id] ?? id
 const searchTerm = computed(() => `${game.value?.name ?? ''} ${game.value?.platformName ?? ''}`.replace(/\s*\(\d{4}\)\s*/g, ' ').trim())
 const retailerLinks = computed(() => {
   const q = encodeURIComponent(searchTerm.value)
   if (!searchTerm.value) return []
   return [
-    { name: 'Worten', url: `https://www.worten.pt/search?query=${q}` },
-    { name: 'Fnac', url: `https://www.fnac.pt/SearchResult/ResultList.aspx?Search=${q}` },
-    { name: 'CeX', url: `https://pt.webuy.com/search/?stext=${q}` },
-    { name: 'CashConverters', url: `https://www.cashconverters.pt/pt/pt/search/?q=${q}` },
+    { name: 'Worten', detail: 'New games', url: `https://www.worten.pt/search?query=${q}` },
+    { name: 'Fnac', detail: 'New games', url: `https://www.fnac.pt/SearchResult/ResultList.aspx?Search=${q}` },
+    { name: 'CeX', detail: 'Used games', url: `https://pt.webuy.com/search/?stext=${q}` },
+    { name: 'CashConverters', detail: 'Used games', url: `https://www.cashconverters.pt/pt/pt/search/?q=${q}` },
   ]
 })
 
@@ -139,6 +171,9 @@ function toggleNearby() {
     { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
   )
 }
+
+const best = computed(() => listings.value?.[0] ?? null)
+const bestSellerLine = (l: any) => [l.seller?.name, l.location, l.seller ? trustLabel(l.seller.trustScore) : null].filter(Boolean).join(' · ')
 
 const { isWishlisted, toggle: toggleStore } = useWishlist()
 
