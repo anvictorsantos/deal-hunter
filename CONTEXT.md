@@ -45,5 +45,5 @@ _Avoid_: Marketplace search, live search
 
 ### Comparison
 
-**Comparison**: For one Game, its Listings split by source role. Second-hand sources (OLX, CeX) rank cheapest-first in one list, each with its condition. New-retail sources (Worten, Fnac) form a separate "new from" reference line, never ranked against used copies as if equivalent. A blocked source degrades to a deep link rather than disappearing.
+**Comparison**: For one Game, priced Listings from sources with a robots-compliant scrape (OLX today) rank cheapest-first, each with its condition. Other sources are linked, not priced — CeX and CashConverters (second-hand, no reachable discovery) and Worten and Fnac (new retail, browser-gated) appear as search links. Used and new copies are never ranked as if equivalent.
 _Avoid_: Price comparison (when you mean the view), cross-platform pricing
