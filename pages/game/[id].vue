@@ -77,7 +77,8 @@
         </div>
       </div>
       <p v-if="nearError" class="mb-2 text-sm text-mute">{{ nearError }}</p>
-      <div v-if="listingsPending && !listings?.length" class="py-5 text-sm text-mute">Loading listings</div>
+      <div v-if="polling" class="py-5 text-sm text-mute">Checking OLX for listings…</div>
+      <div v-else-if="listingsPending && !listings?.length" class="py-5 text-sm text-mute">Loading listings</div>
       <div v-else-if="!listings?.length" class="py-5 text-sm text-mute">
         {{ nearActive ? 'No listings near you yet. Try without Near me.' : 'No listings matched for this Game yet. Try after cron or check the OLX link.' }}
       </div>
@@ -142,11 +143,24 @@ const nearPending = ref(false)
 const nearError = ref<string | null>(null)
 const nearActive = computed(() => coords.value !== null)
 
-const { data: listings, pending: listingsPending } = await useAsyncData(
+const { data: listings, pending: listingsPending, refresh } = await useAsyncData(
   `listings-${id}`,
   () => $fetch<any[]>(`/api/games/${id}/listings${coords.value ? `?lat=${coords.value.lat}&lon=${coords.value.lon}` : ''}`),
   { watch: [coords] }
 )
+
+const polling = ref(false)
+if (import.meta.client) {
+  onMounted(async () => {
+    if (listings.value?.length) return
+    polling.value = true
+    for (let i = 0; i < 5 && !listings.value?.length; i++) {
+      await new Promise(r => setTimeout(r, 3000))
+      await refresh()
+    }
+    polling.value = false
+  })
+}
 
 function toggleNearby() {
   if (coords.value) {

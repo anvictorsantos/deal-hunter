@@ -42,7 +42,7 @@ Nuxt full-stack (Nuxt 4, SSR off by default settings, Tailwind). No separate bac
 
 ## Listing freshness model
 
-`GET /api/games/:id/listings` returns the cached 50 cheapest listings. If empty, it performs a blocking live scrape. If the newest listing is older than 24h, it re-scrapes in the background (deduped by an in-memory `Set`). `scripts/refresh-wishlisted.mjs` refreshes games that have a `WishlistEntry` row — but the UI never writes `WishlistEntry` (localStorage only), so the cron only has work when rows are seeded some other way.
+`GET /api/games/:id/listings` returns the cached 50 cheapest listings. If the cache is empty it starts a background scrape and returns `[]` immediately; the page polls a few times while it runs. If the newest listing is older than 24h, it re-scrapes in the background (deduped by an in-memory `Set`). `scripts/refresh-wishlisted.mjs` refreshes games that have a `WishlistEntry` row — but the UI never writes `WishlistEntry` (localStorage only), so the cron only has work when rows are seeded some other way.
 
 ## Domain invariants
 
