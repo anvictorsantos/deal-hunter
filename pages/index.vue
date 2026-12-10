@@ -26,7 +26,7 @@
           <option v-for="p in group.platforms" :key="p.slug" :value="p.slug">{{ p.name }}</option>
         </optgroup>
       </select>
-      <button @click="search" class="h-12 rounded-full bg-primary px-7 text-lg font-semibold tracking-wide text-white transition-colors hover:bg-primary-pressed">Search</button>
+      <button @click="search" :disabled="pending" class="h-12 rounded-full bg-primary px-7 text-lg font-semibold tracking-wide text-white transition-colors hover:bg-primary-pressed disabled:opacity-50">Search</button>
     </section>
 
     <section v-if="searched" class="full-bleed mt-8 bg-surface-card py-16">
@@ -96,12 +96,15 @@ const platformGroups = computed(() => {
   return [...groups].map(([name, list]) => ({ name, platforms: list }))
 })
 
+let searching = false
 async function search() {
+  if (searching) return
+  searching = true
   searched.value = true
   pending.value = true
   try {
     games.value = await $fetch('/api/games', { query: { q: q.value, platform: platformSlug.value } })
-  } finally { pending.value = false }
+  } finally { pending.value = false; searching = false }
 }
 
 // hero fan: first catalog hits, fetched once so the hero stays stable across searches
