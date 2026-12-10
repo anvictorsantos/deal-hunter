@@ -72,12 +72,12 @@
             class="h-8 rounded-full border border-hairline px-4 text-sm transition-colors disabled:opacity-50"
             :class="nearActive ? 'bg-primary text-white' : 'text-body hover:text-primary'"
           >
-            {{ nearPending ? 'Locating…' : 'Near me' }}
+            {{ nearPending ? 'Locating…' : nearActive && listingsPending ? 'Updating…' : 'Near me' }}
           </button>
         </div>
       </div>
       <p v-if="nearError" class="mb-2 text-sm text-mute">{{ nearError }}</p>
-      <div v-if="listingsPending" class="py-5 text-sm text-mute">Loading listings</div>
+      <div v-if="listingsPending && !listings?.length" class="py-5 text-sm text-mute">Loading listings</div>
       <div v-else-if="!listings?.length" class="py-5 text-sm text-mute">
         {{ nearActive ? 'No listings near you yet. Try without Near me.' : 'No listings matched for this Game yet. Try after cron or check the OLX link.' }}
       </div>
