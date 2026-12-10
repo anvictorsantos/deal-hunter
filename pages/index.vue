@@ -33,20 +33,24 @@
       <div class="mx-auto max-w-7xl px-4 sm:px-8">
         <div class="mb-6 flex items-baseline justify-between">
           <h2 class="font-display text-3xl font-light">{{ q ? `Results — ${q}` : 'Results' }}</h2>
-          <span v-if="games?.length" class="text-sm text-mute tabular-nums">{{ games.length }} games{{ platformName ? ` · ${platformName}` : '' }}</span>
+          <span v-if="groupedGames.length" class="text-sm text-mute tabular-nums">{{ groupedGames.length }} titles{{ platformName ? ` · ${platformName}` : '' }}</span>
         </div>
         <div v-if="pending" class="text-sm text-mute">Searching</div>
         <div v-else-if="games?.length === 0" class="text-sm text-mute">No games found.</div>
         <div v-else class="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
-          <NuxtLink v-for="g in games" :key="g.id" :to="`/game/${g.id}`" class="overflow-hidden rounded-lg bg-white transition-shadow hover:shadow-[0_4px_12px_rgba(0,0,0,0.16)]">
-            <div v-if="g.coverImage" class="aspect-[3/4] w-full overflow-hidden">
-              <img :src="g.coverImage" :alt="g.name" class="h-full w-full object-cover" @error="hideBrokenImage" />
-            </div>
+          <div v-for="group in groupedGames" :key="group.name" class="overflow-hidden rounded-lg bg-white transition-shadow hover:shadow-[0_4px_12px_rgba(0,0,0,0.16)]">
+            <NuxtLink :to="`/game/${group.games[0].id}`">
+              <div v-if="group.games[0].coverImage" class="aspect-[3/4] w-full overflow-hidden">
+                <img :src="group.games[0].coverImage" :alt="group.name" class="h-full w-full object-cover" @error="hideBrokenImage" />
+              </div>
+            </NuxtLink>
             <div class="p-4">
-              <div class="line-clamp-2 text-base font-medium">{{ g.name }}</div>
-              <div class="mt-1 text-sm text-mute">{{ g.platformName }}</div>
+              <NuxtLink :to="`/game/${group.games[0].id}`" class="line-clamp-2 text-base font-medium hover:text-primary">{{ group.name }}</NuxtLink>
+              <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-mute">
+                <NuxtLink v-for="g in group.games" :key="g.id" :to="`/game/${g.id}`" class="hover:text-primary">{{ g.platformName }}</NuxtLink>
+              </div>
             </div>
-          </NuxtLink>
+          </div>
         </div>
       </div>
     </section>
@@ -83,6 +87,14 @@ const games = ref<any[]>([])
 const fanGames = ref<any[]>([])
 const { games: wishlistGames, remove: removeWishlistGame } = useWishlistGames()
 
+const groupedGames = computed(() => {
+  const map = new Map<string, any[]>()
+  for (const g of games.value) {
+    const list = map.get(g.name)
+    if (list) list.push(g); else map.set(g.name, [g])
+  }
+  return [...map].map(([name, list]) => ({ name, games: list }))
+})
 const platformName = computed(() =>
   platforms.value?.find(p => p.slug === platformSlug.value)?.name ?? ''
 )
