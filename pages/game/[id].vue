@@ -116,6 +116,7 @@ const hideBrokenImage = useImgFallback()
 const route = useRoute()
 const id = route.params.id as string
 const { data: game } = await useFetch(`/api/games/${id}`)
+if (!game.value) throw createError({ statusCode: 404, statusMessage: 'Game not found' })
 const MARKETPLACE_LABELS: Record<string, string> = {
   olx_pt: 'OLX.pt',
   cex_pt: 'CeX',
