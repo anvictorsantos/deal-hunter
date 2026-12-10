@@ -21,7 +21,7 @@
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "nuxt": "^4.7.0",
-    "playwright": "^1.65.1"
+    "playwright": "^1.65.2"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
